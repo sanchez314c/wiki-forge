@@ -1,0 +1,41 @@
+{
+  "name": "wikiforge",
+  "version": "0.1.0",
+  "description": "AI-powered toolkit for Wikipedia and IMDb contributors — page quality analysis, citation hunting, and content generation.",
+  "author": "J. Michaels <sanchez314c@github.com> (https://github.com/sanchez314c)",
+  "license": "MIT",
+  "homepage": "https://github.com/sanchez314c/wikiforge",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sanchez314c/wikiforge.git"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.575.0",
+    "next": "16.1.6",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "tailwind-merge": "^3.5.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.1.6",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}
