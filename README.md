@@ -1,3 +1,6 @@
+> **IN PROGRESS. USE AT YOUR OWN RISK.**
+> This project is unfinished and changes without notice.
+
 # WikiForge — AI Citation Engine
 
 An AI-powered toolkit for Wikipedia and IMDb contributors. Analyze page quality, hunt missing citations, and draft platform-correct content — all from your browser, with your own API keys.
