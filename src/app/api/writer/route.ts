@@ -60,7 +60,19 @@ export async function POST(req: NextRequest) {
 
     const safeProvider = typeof provider === 'string' ? provider.slice(0, 64) : '';
     const safeModel = typeof model === 'string' ? model.slice(0, 128) : undefined;
-    const safePlatform = VALID_PLATFORMS.includes(platform) ? platform : 'general';
+    const safePlatform: typeof VALID_PLATFORMS[number] = VALID_PLATFORMS.includes(platform as typeof VALID_PLATFORMS[number]) ? (platform as typeof VALID_PLATFORMS[number]) : 'general';
+    const safeConfig = (
+      providerConfig !== null &&
+      typeof providerConfig === 'object' &&
+      typeof (providerConfig as Record<string, unknown>).apiKey === 'string'
+    ) ? providerConfig as { apiKey: string; baseUrl?: string; model?: string } : null;
+
+    if (!safeConfig?.apiKey) {
+      return NextResponse.json(
+        { error: 'No AI provider configured. Go to Settings to add an API key.' },
+        { status: 400 }
+      );
+    }
     const safeSectionType = typeof sectionType === 'string' ? sectionType.slice(0, 200) : 'Overview';
 
     const systemPrompt = PLATFORM_PROMPTS[safePlatform] || PLATFORM_PROMPTS.general;
@@ -77,7 +89,7 @@ export async function POST(req: NextRequest) {
 
     const content = await chatCompletion(
       safeProvider,
-      providerConfig,
+      safeConfig,
       [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt },

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchWikipediaPage } from '@/lib/wiki/wikipedia';
 import { chatCompletion } from '@/lib/ai/providers';
+import { detectPlatform } from '@/lib/utils';
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,8 +25,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid URL' }, { status: 400 });
     }
 
+    const platform = detectPlatform(url);
+    if (platform !== 'wikipedia') {
+      return NextResponse.json(
+        { error: 'Currently only Wikipedia URLs are supported. IMDb support coming soon.' },
+        { status: 400 }
+      );
+    }
+
     const safeProvider = typeof provider === 'string' ? provider.slice(0, 64) : '';
     const safeModel = typeof model === 'string' ? model.slice(0, 128) : undefined;
+    const safeConfig = (
+      providerConfig !== null &&
+      typeof providerConfig === 'object' &&
+      typeof (providerConfig as Record<string, unknown>).apiKey === 'string'
+    ) ? providerConfig as { apiKey: string; baseUrl?: string; model?: string } : null;
 
     const page = await fetchWikipediaPage(url);
 
@@ -54,9 +68,9 @@ export async function POST(req: NextRequest) {
       };
 
       // Use AI to suggest sources and generate wiki markup
-      if (safeProvider && providerConfig?.apiKey) {
+      if (safeProvider && safeConfig?.apiKey) {
         try {
-          const aiResponse = await chatCompletion(safeProvider, providerConfig, [
+          const aiResponse = await chatCompletion(safeProvider, safeConfig, [
             {
               role: 'system',
               content: `You are a Wikipedia citation specialist. For the given claim, suggest 2-3 likely reliable sources that could verify it. For each source provide:

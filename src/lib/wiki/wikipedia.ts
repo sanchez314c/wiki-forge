@@ -8,12 +8,13 @@ function withTimeout(ms: number = FETCH_TIMEOUT_MS): AbortSignal {
   return AbortSignal.timeout(ms);
 }
 
-export function extractWikiTitle(url: string): string | null {
+function extractWikiTitle(url: string): string | null {
   const match = url.match(/wikipedia\.org\/wiki\/(.+?)(?:#|$|\?)/);
   if (match) return decodeURIComponent(match[1].replace(/_/g, ' '));
   return null;
 }
 
+// Reserved for future IMDb support — not yet wired to any API route
 export function extractImdbId(url: string): string | null {
   const match = url.match(/imdb\.com\/(?:name|title)\/((?:nm|tt)\d+)/);
   return match ? match[1] : null;
@@ -54,6 +55,7 @@ export async function fetchWikipediaPage(titleOrUrl: string): Promise<WikiPage> 
   });
 
   const wtResp = await fetch(`${WIKI_API}?${wtParams}`, { signal: withTimeout() });
+  if (!wtResp.ok) throw new Error(`Wikipedia API error fetching wikitext: ${wtResp.status}`);
   const wtData = await wtResp.json();
   const pages = wtData.query?.pages || {};
   const pageId = Object.keys(pages)[0];
@@ -63,7 +65,7 @@ export async function fetchWikipediaPage(titleOrUrl: string): Promise<WikiPage> 
   const sections: WikiSection[] = (parsed.sections || []).map(
     (s: { line: string; level: string; index: string }) => ({
       title: s.line,
-      level: parseInt(s.level),
+      level: parseInt(s.level, 10),
       content: '',
       hasCitations: false,
       citationCount: 0,
@@ -75,9 +77,10 @@ export async function fetchWikipediaPage(titleOrUrl: string): Promise<WikiPage> 
   const missingCitations = findMissingCitations(wikitext, sections);
 
   // Count citations per section
+  // sectionTexts[0] is the lead (before first ==), sections[i] maps to sectionTexts[i + 1]
   const sectionTexts = splitBySection(wikitext);
   sections.forEach((section, i) => {
-    const sectionWt = sectionTexts[i] || '';
+    const sectionWt = sectionTexts[i + 1] || '';
     const refCount = (sectionWt.match(/<ref/g) || []).length;
     section.citationCount = refCount;
     section.hasCitations = refCount > 0;
@@ -123,6 +126,7 @@ function findMissingCitations(wikitext: string, sections: WikiSection[]): Missin
   const sectionTexts = splitBySection(wikitext);
 
   sectionTexts.forEach((text, i) => {
+    const sectionTitle = i === 0 ? 'Introduction' : (sections[i - 1]?.title || 'Introduction');
     let m;
     const re = new RegExp(cnPattern.source, cnPattern.flags);
     while ((m = re.exec(text)) !== null) {
@@ -132,7 +136,7 @@ function findMissingCitations(wikitext: string, sections: WikiSection[]): Missin
 
       missing.push({
         claim: context,
-        section: sections[i]?.title || 'Introduction',
+        section: sectionTitle,
         severity: 'high',
       });
     }
@@ -140,6 +144,7 @@ function findMissingCitations(wikitext: string, sections: WikiSection[]): Missin
 
   // Find sentences with strong claims but no references nearby
   sectionTexts.forEach((text, i) => {
+    const sectionTitle = i === 0 ? 'Introduction' : (sections[i - 1]?.title || 'Introduction');
     const sentences = text
       .replace(/<ref[^>]*>.*?<\/ref>/gs, '<<REF>>')
       .split(/\.\s+/);
@@ -157,7 +162,7 @@ function findMissingCitations(wikitext: string, sections: WikiSection[]): Missin
       if (hasStrongClaim && !hasRef) {
         missing.push({
           claim: clean.slice(0, 200),
-          section: sections[i]?.title || 'Introduction',
+          section: sectionTitle,
           severity: 'medium',
         });
       }
@@ -184,45 +189,3 @@ function stripHtml(html: string): string {
     .trim();
 }
 
-/** Validates that a URL is safe to probe (public HTTP/HTTPS, no private ranges) */
-function isSafeExternalUrl(url: string): boolean {
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return false;
-  }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
-  const host = parsed.hostname.toLowerCase();
-  // Block localhost and private/loopback ranges
-  if (
-    host === 'localhost' ||
-    host === '127.0.0.1' ||
-    host === '::1' ||
-    host.startsWith('192.168.') ||
-    host.startsWith('10.') ||
-    host.startsWith('172.16.') ||
-    host.startsWith('172.17.') ||
-    host.startsWith('172.18.') ||
-    host.startsWith('172.19.') ||
-    host.startsWith('172.2') ||
-    host.startsWith('172.30.') ||
-    host.startsWith('172.31.') ||
-    host === '0.0.0.0' ||
-    host.endsWith('.local') ||
-    host.endsWith('.internal')
-  ) {
-    return false;
-  }
-  return true;
-}
-
-export async function checkCitationUrl(url: string): Promise<boolean> {
-  if (!isSafeExternalUrl(url)) return false;
-  try {
-    const resp = await fetch(url, { method: 'HEAD', redirect: 'follow', signal: withTimeout(8000) });
-    return resp.ok;
-  } catch {
-    return false;
-  }
-}

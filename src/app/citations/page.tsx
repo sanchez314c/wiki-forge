@@ -52,13 +52,23 @@ export default function CitationsPage() {
   };
 
   const toggleExpand = (i: number) => {
-    setExpanded((prev) => { const n = new Set(prev); n.has(i) ? n.delete(i) : n.add(i); return n; });
+    setExpanded((prev) => { const n = new Set(prev); if (n.has(i)) { n.delete(i); } else { n.add(i); } return n; });
   };
 
   const copyMarkup = (text: string, i: number) => {
-    navigator.clipboard.writeText(text);
+    navigator.clipboard.writeText(text).catch(() => {});
     setCopied(i);
     setTimeout(() => setCopied(null), 2000);
+  };
+
+  const safeHref = (url: string): string => {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '#';
+    } catch {
+      return '#';
+    }
+    return url;
   };
 
   return (
@@ -124,7 +134,7 @@ export default function CitationsPage() {
                     <p className="text-sm italic" style={{ color: 'var(--wf-text-muted)' }}>No sources found yet. Try running with AI enabled for intelligent source discovery.</p>
                   ) : result.sources.map((src, j) => (
                     <div key={j} className="p-3 rounded-lg" style={{ background: 'var(--wf-bg-secondary)' }}>
-                      <a href={src.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium inline-flex items-center gap-1 hover:underline" style={{ color: 'var(--wf-info)' }}>
+                      <a href={safeHref(src.url)} target="_blank" rel="noopener noreferrer" className="text-sm font-medium inline-flex items-center gap-1 hover:underline" style={{ color: 'var(--wf-info)' }}>
                         {src.title} <ExternalLink size={11} />
                       </a>
                       <p className="text-xs mt-1 line-clamp-2" style={{ color: 'var(--wf-text-secondary)' }}>{src.snippet}</p>

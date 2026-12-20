@@ -1,5 +1,43 @@
 import { AIProvider, ChatMessage, ProviderConfig } from '@/types';
 
+const AI_FETCH_TIMEOUT_MS = 60000;
+
+function safeAiBaseUrl(url: string, allowLocal = false): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error('Invalid provider base URL');
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error('Provider base URL must use http or https');
+  }
+  // Local providers (e.g. Ollama) are explicitly allowed to use loopback/private addresses
+  if (!allowLocal) {
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      host.startsWith('192.168.') ||
+      host.startsWith('10.') ||
+      host.startsWith('172.16.') ||
+      host.startsWith('172.17.') ||
+      host.startsWith('172.18.') ||
+      host.startsWith('172.19.') ||
+      host.startsWith('172.2') ||
+      host.startsWith('172.30.') ||
+      host.startsWith('172.31.') ||
+      host === '0.0.0.0' ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal')
+    ) {
+      throw new Error('Provider base URL targets a private or loopback address');
+    }
+  }
+  return url.replace(/\/+$/, '');
+}
+
 export const PROVIDERS: AIProvider[] = [
   {
     id: 'openai',
@@ -130,7 +168,9 @@ export async function chatCompletion(
   const provider = getProvider(providerId);
   if (!provider) throw new Error(`Unknown provider: ${providerId}`);
 
-  const baseUrl = config.baseUrl || provider.baseUrl;
+  const rawBaseUrl = config.baseUrl || provider.baseUrl;
+  // Ollama runs locally by design — allow loopback/private addresses for it
+  const baseUrl = safeAiBaseUrl(rawBaseUrl, providerId === 'ollama');
   const selectedModel = model || config.model || provider.models[0];
 
   if (providerId === 'anthropic') {
@@ -143,6 +183,7 @@ export async function chatCompletion(
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(AI_FETCH_TIMEOUT_MS),
     });
 
     if (!resp.ok) {
@@ -165,6 +206,7 @@ export async function chatCompletion(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(AI_FETCH_TIMEOUT_MS),
       }
     );
 
@@ -198,6 +240,7 @@ export async function chatCompletion(
     method: 'POST',
     headers,
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(AI_FETCH_TIMEOUT_MS),
   });
 
   if (!resp.ok) {

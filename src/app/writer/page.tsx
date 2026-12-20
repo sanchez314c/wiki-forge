@@ -57,7 +57,7 @@ export default function WriterPage() {
     }
   };
 
-  const handleCopy = () => { navigator.clipboard.writeText(output); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const handleCopy = () => { navigator.clipboard.writeText(output).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 2000); };
 
   return (
     <div className="max-w-6xl">

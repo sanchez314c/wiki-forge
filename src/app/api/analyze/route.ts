@@ -78,8 +78,13 @@ export async function POST(req: NextRequest) {
 
     const safeProvider = typeof provider === 'string' ? provider.slice(0, 64) : '';
     const safeModel = typeof model === 'string' ? model.slice(0, 128) : undefined;
+    const safeConfig = (
+      providerConfig !== null &&
+      typeof providerConfig === 'object' &&
+      typeof (providerConfig as Record<string, unknown>).apiKey === 'string'
+    ) ? providerConfig as { apiKey: string; baseUrl?: string; model?: string } : null;
 
-    if (safeProvider && providerConfig?.apiKey) {
+    if (safeProvider && safeConfig?.apiKey) {
       try {
         const contentSummary = page.content.slice(0, 3000);
         const sectionList = page.sections.map((s) => `- ${s.title} (${s.citationCount} refs)`).join('\n');
@@ -88,7 +93,7 @@ export async function POST(req: NextRequest) {
           .map((m) => `- [${m.severity}] "${m.claim.slice(0, 80)}" in ${m.section}`)
           .join('\n');
 
-        const aiResponse = await chatCompletion(safeProvider, providerConfig, [
+        const aiResponse = await chatCompletion(safeProvider, safeConfig, [
           {
             role: 'system',
             content: `You are a Wikipedia quality analyst. Analyze the following Wikipedia article data and provide exactly 5 actionable improvement suggestions. Each suggestion should be a single concise sentence. Focus on: citation quality, content completeness, neutrality, structure, and readability. Return ONLY the 5 suggestions, one per line, no numbering or bullets.`,

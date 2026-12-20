@@ -15,7 +15,10 @@ export default function SettingsPage() {
   const [testResult, setTestResult] = useState<Record<string, 'success' | 'error' | null>>({});
 
   useEffect(() => {
-    try { const stored = localStorage.getItem('wikiforge_settings'); if (stored) setSettings(JSON.parse(stored)); } catch {}
+    try {
+      const stored = localStorage.getItem('wikiforge_settings');
+      if (stored) setTimeout(() => setSettings(JSON.parse(stored)), 0);
+    } catch {}
   }, []);
 
   const save = (newSettings: UserSettings) => {
@@ -37,7 +40,7 @@ export default function SettingsPage() {
   };
 
   const toggleKeyVisibility = (id: string) => {
-    setVisibleKeys((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+    setVisibleKeys((prev) => { const n = new Set(prev); if (n.has(id)) { n.delete(id); } else { n.add(id); } return n; });
   };
 
   const clearProvider = (id: string) => {

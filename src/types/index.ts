@@ -28,7 +28,6 @@ export interface WikiPage {
   sections: WikiSection[];
   citations: Citation[];
   missingCitations: MissingCitation[];
-  summary?: string;
 }
 
 export interface WikiSection {
@@ -43,54 +42,12 @@ export interface Citation {
   index: number;
   text: string;
   url?: string;
-  isAlive?: boolean;
-  lastChecked?: string;
 }
 
 export interface MissingCitation {
   claim: string;
   section: string;
   severity: 'high' | 'medium' | 'low';
-  suggestedSources?: SuggestedSource[];
-}
-
-export interface SuggestedSource {
-  title: string;
-  url: string;
-  snippet: string;
-  relevance: number;
-}
-
-export interface AnalysisResult {
-  page: WikiPage;
-  score: number;
-  issues: AnalysisIssue[];
-  suggestions: string[];
-  timestamp: string;
-}
-
-export interface AnalysisIssue {
-  type: 'missing_citation' | 'dead_link' | 'outdated' | 'style' | 'incomplete' | 'bias';
-  severity: 'high' | 'medium' | 'low';
-  description: string;
-  section?: string;
-  suggestion?: string;
-}
-
-export interface WriterRequest {
-  topic: string;
-  platform: 'wikipedia' | 'imdb' | 'general';
-  sectionType: string;
-  context?: string;
-  tone?: string;
-  existingContent?: string;
-  instructions?: string;
-}
-
-export interface WriterResponse {
-  content: string;
-  citations: string[];
-  notes: string[];
 }
 
 export interface ChatMessage {
@@ -98,12 +55,3 @@ export interface ChatMessage {
   content: string;
 }
 
-// StreamChunk — reserved for future streaming implementation
-export interface StreamChunk {
-  choices: Array<{
-    delta: {
-      content?: string;
-    };
-    finish_reason?: string;
-  }>;
-}
